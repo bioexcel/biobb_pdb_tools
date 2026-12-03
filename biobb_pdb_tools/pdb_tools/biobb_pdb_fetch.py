@@ -2,6 +2,7 @@
 
 """Module containing the Pdbfetch class and the command line interface."""
 
+import shlex
 from typing import Optional
 from biobb_common.generic.biobb_object import BiobbObject, launcher
 
@@ -51,11 +52,11 @@ class Pdbfetch(BiobbObject):
         """The block does not use the sandbox: there are no files to stage."""
 
     def run(self) -> None:
-        """Run pdb_fetch with the PDB code and the output file as its stdout."""
+        """Run pdb_fetch with the PDB code and the output file as its stdout, both quoted for the shell."""
         self.cmd = [self.binary_path]
         if self.biounit:
             self.cmd.append("-biounit")
-        self.cmd += [self.pdbid, ">", self.io_dict["out"]["output_file_path"]]
+        self.cmd += [shlex.quote(self.pdbid), ">", shlex.quote(self.io_dict["out"]["output_file_path"])]
         self.run_biobb()
 
 

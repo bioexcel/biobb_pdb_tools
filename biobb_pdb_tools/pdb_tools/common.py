@@ -1,6 +1,7 @@
 """Module containing the base classes shared by the pdb-tools building blocks."""
 
 import glob
+import shlex
 import zipfile
 from pathlib import Path
 from typing import ClassVar, Optional
@@ -31,14 +32,15 @@ class PdbToolsBase(BiobbObject):
         return sorted(pdb_names, key=lambda name: Path(name).stem.upper())
 
     def run(self) -> None:
-        """Run the tool with its option, the input files and the output file as its stdout."""
+        """Run the tool with its option, the input files and the output file as its stdout. The
+        values and paths are quoted for the shell (spaces, shell characters), not the redirection."""
         self.cmd = [self.binary_path]
         value = getattr(self, self.option_property) if self.option_property else None
         if value is not None and value != "":
-            self.cmd.append(f"-{value}")
+            self.cmd.append(shlex.quote(f"-{value}"))
         if self.flag_property and getattr(self, self.flag_property):
             self.cmd.append(f"-{self.flag_property}")
-        self.cmd += [*self.input_files(), ">", self.stage_io_dict["out"]["output_file_path"]]
+        self.cmd += [*map(shlex.quote, self.input_files()), ">", shlex.quote(self.stage_io_dict["out"]["output_file_path"])]
         self.run_biobb()
 
 
@@ -52,7 +54,7 @@ class PdbSplitBase(BiobbObject):
         """Run the tool, which writes <input name>_<model or segment>.pdb where it runs, and zip
         those files: the input file if there are none."""
         input_file = self.stage_io_dict["in"]["input_file_path"]
-        self.cmd = [self.binary_path, input_file]
+        self.cmd = [self.binary_path, shlex.quote(input_file)]
         self.run_biobb()
         pdb_files = glob.glob(str(Path(self.stage_io_dict["unique_dir"]) / f"{Path(input_file).stem}_*.pdb"))
         if pdb_files:
